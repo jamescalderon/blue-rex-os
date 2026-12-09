@@ -130,8 +130,16 @@ safeInstall() {
     safeInstall libusb1
 
     # Get the latest release URL from GitHub API
-    ELGATO_LATEST_URL=$(curl -s https://api.github.com/repos/13bm/elgato4k-linux/releases/latest | grep "browser_download_url.*x86_64-linux.tar.gz" | cut -d '"' -f 4)
-    
+    #ELGATO_LATEST_URL=$(curl -s https://api.github.com/repos/13bm/elgato4k-linux/releases/latest | grep "browser_download_url.*x86_64-linux.tar.gz" | cut -d '"' -f 4)
+    ELGATO_LATEST_URL=$(
+  curl --fail --silent --show-error --location \
+    -H "Accept: application/vnd.github+json" \
+    https://api.github.com/repos/13bm/elgato4k-linux/releases/latest |
+  python3 -c 'import json, sys; data = json.load(sys.stdin); print(next(asset["browser_download_url"] for asset in data["assets"] if asset["name"].endswith("x86_64-linux.tar.gz")))'
+) || {
+  echo "Could not find an x86_64 Elgato Linux release asset"
+  exit 1
+}
     curl -Lo /tmp/elgato4k-linux.tar.gz "$ELGATO_LATEST_URL"
 
     # curl -Lo /tmp/elgato4k-linux.tar.gz https://github.com/13bm/elgato4k-linux/releases/download/v0.2.2/elgato4k-linux-v0.2.2-x86_64-linux.tar.gz
